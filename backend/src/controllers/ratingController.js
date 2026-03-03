@@ -1,7 +1,7 @@
 import { RatingModel } from '../models/Rating.js';
+import { JobModel } from '../models/Job.js';
 import { UserModel } from '../models/User.js';
 import { AppError } from '../middlewares/errorHandler.js';
-import { v4 as uuidv4 } from 'uuid';
 
 /**
  * Rating controller
@@ -29,9 +29,44 @@ export class RatingController {
         throw new AppError(400, 'Rating must be between 1 and 5');
       }
 
+      // Prevent self-rating
+      if (fromUserId === toUserId) {
+        throw new AppError(400, 'Cannot rate yourself');
+      }
+
+      // Get the job
+      const job = await JobModel.getById(jobId);
+      if (!job) {
+        throw new AppError(404, 'Job not found');
+      }
+
+      // Only allow rating if job status is completed
+      if (job.status !== 'completed') {
+        throw new AppError(400, 'Can only rate after job is completed');
+      }
+
+      // Only participants of the job can rate (worker or provider)
+      const isProvider = job.providerId === fromUserId;
+      const isWorker = job.workerId === fromUserId;
+      if (!isProvider && !isWorker) {
+        throw new AppError(403, 'Only job participants can rate');
+      }
+
+      // The toUserId must be the other participant
+      const isRatingProvider = job.providerId === toUserId;
+      const isRatingWorker = job.workerId === toUserId;
+      if (!isRatingProvider && !isRatingWorker) {
+        throw new AppError(400, 'Can only rate the other job participant');
+      }
+
+      // Check if already rated this user for this job (prevent duplicate)
+      const hasRated = await RatingModel.hasRated(jobId, fromUserId, toUserId);
+      if (hasRated) {
+        throw new AppError(400, 'You have already rated this user for this job');
+      }
+
       // Create rating
       const newRating = await RatingModel.create({
-        id: uuidv4(),
         jobId,
         fromUserId,
         toUserId,

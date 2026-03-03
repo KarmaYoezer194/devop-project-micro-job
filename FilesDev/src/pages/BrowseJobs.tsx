@@ -23,9 +23,12 @@ export default function BrowseJobs() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
   const [priceRange, setPriceRange] = useState({ min: '', max: '' });
-  const { jobs, applyToJob } = useJob();
+  const { jobs, applyToJob, applications, getApplicationsByWorker } = useJob();
   const { user } = useAuth();
   const { toast } = useToast();
+
+  // Get current user's applications
+  const userApplications = user ? getApplicationsByWorker(user.id) : [];
 
   const filteredJobs = jobs.filter(job => {
     const matchesSearch = job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -227,14 +230,19 @@ export default function BrowseJobs() {
         {/* Jobs Grid */}
         {filteredJobs.length > 0 ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-            {filteredJobs.map(job => (
-              <JobCard
-                key={job.id}
-                job={job}
-                onApply={handleApply}
-                onView={handleViewJob}
-              />
-            ))}
+            {filteredJobs.map(job => {
+              const userApp = userApplications.find(app => app.jobId === job.id);
+              return (
+                <JobCard
+                  key={job.id}
+                  job={job}
+                  onApply={handleApply}
+                  onView={handleViewJob}
+                  hasApplied={!!userApp}
+                  applicationStatus={userApp?.status}
+                />
+              );
+            })}
           </div>
         ) : (
           <div className="text-center py-16">

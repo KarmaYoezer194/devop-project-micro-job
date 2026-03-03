@@ -1,4 +1,5 @@
 import { PaymentModel } from '../models/Payment.js';
+import { JobModel } from '../models/Job.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -166,6 +167,13 @@ export class PaymentController {
         status,
         paidAt: status === 'completed' ? new Date() : undefined
       });
+
+      // If payment is completed, update job status to completed
+      if (status === 'completed') {
+        await JobModel.update(payment.jobId, {
+          status: 'completed'
+        });
+      }
 
       res.json({
         success: true,

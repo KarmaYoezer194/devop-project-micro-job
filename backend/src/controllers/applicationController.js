@@ -1,7 +1,7 @@
-
-
 import { ApplicationModel } from '../models/Application.js';
 import { JobModel } from '../models/Job.js';
+import { PaymentModel } from '../models/Payment.js';
+import { UserModel } from '../models/User.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -33,13 +33,36 @@ export class ApplicationController {
         throw new AppError(404, 'Job not found');
       }
 
+      // Check if job is open
+      if (job.status !== 'open') {
+        throw new AppError(400, 'Job is not open for applications');
+      }
+
+      // Prevent provider from applying to their own job
+      if (job.providerId === workerId) {
+        throw new AppError(400, 'Cannot apply to your own job');
+      }
+
+      // Check for duplicate application
+      const hasApplied = await ApplicationModel.hasApplied(jobId, workerId);
+      if (hasApplied) {
+        throw new AppError(400, 'You have already applied for this job');
+      }
+
+      // Get worker details for storing in application
+      const worker = await UserModel.getById(workerId);
+      if (!worker) {
+        throw new AppError(404, 'Worker not found');
+      }
+
       // Create application
       const application = await ApplicationModel.create({
         id: uuidv4(),
         jobId,
         jobTitle: job.title,
         workerId,
-        workerName: '', // Will be fetched from user
+        workerName: worker.name,
+        workerRating: worker.rating,
         status: 'pending',
         message
       });
@@ -153,6 +176,8 @@ export class ApplicationController {
     try {
       const { applicationId } = req.params;
       const { status } = req.body;
+      const userId = req.user?.userId;
+      const userRole = req.user?.role;
 
       if (!applicationId) {
         throw new AppError(400, 'Application ID required');
@@ -167,18 +192,46 @@ export class ApplicationController {
         throw new AppError(404, 'Application not found');
       }
 
-      const updatedApplication = await ApplicationModel.update(applicationId, {
-        status
-      });
+      // Get the job to check ownership
+      const job = await JobModel.getById(application.jobId);
+      if (!job) {
+        throw new AppError(404, 'Job not found');
+      }
 
-      // If accepted, update job status and assign worker
+      // Authorization: Only job owner (provider) or admin can accept/reject
+      if (job.providerId !== userId && userRole !== 'admin') {
+        throw new AppError(403, 'Only the job owner can accept or reject applications');
+      }
+
+      // If accepting, check if job already has a worker assigned
       if (status === 'accepted') {
+        if (job.workerId) {
+          throw new AppError(400, 'Job already has an assigned worker');
+        }
+
+        // Update job status and assign worker
         await JobModel.update(application.jobId, {
           status: 'in-progress',
           workerId: application.workerId,
           workerName: application.workerName
         });
+
+        // Create payment record automatically
+        const provider = await UserModel.getById(job.providerId);
+        await PaymentModel.create({
+          id: uuidv4(),
+          jobId: job.id,
+          jobTitle: job.title,
+          amount: job.payment,
+          status: 'pending',
+          workerId: application.workerId,
+          providerId: job.providerId
+        });
       }
+
+      const updatedApplication = await ApplicationModel.update(applicationId, {
+        status
+      });
 
       res.json({
         success: true,
@@ -202,6 +255,7 @@ export class ApplicationController {
     try {
       const { applicationId } = req.params;
       const userId = req.user?.userId;
+      const userRole = req.user?.role;
 
       if (!applicationId) {
         throw new AppError(400, 'Application ID required');
@@ -212,8 +266,25 @@ export class ApplicationController {
         throw new AppError(404, 'Application not found');
       }
 
-      // Only worker or admin can delete application
-      if (userId !== application.workerId && req.user?.role !== 'admin') {
+      // Get the job to check ownership
+      const job = await JobModel.getById(application.jobId);
+      
+      // Authorization: worker can delete their own pending application
+      // Provider can delete applications for their jobs
+      // Admin can delete any application
+      const isWorker = application.workerId === userId;
+      const isProvider = job && job.providerId === userId;
+      const isAdmin = userRole === 'admin';
+      
+      // Workers can only delete their own pending applications
+      if (isWorker && !isProvider && !isAdmin) {
+        if (application.status !== 'pending') {
+          throw new AppError(403, 'Cannot delete processed application');
+        }
+      }
+      
+      // Non-worker, non-provider, non-admin cannot delete
+      if (!isWorker && !isProvider && !isAdmin) {
         throw new AppError(403, 'Cannot delete this application');
       }
 

@@ -137,6 +137,7 @@ export default function Dashboard() {
 
   if (user?.role === 'provider') {
     const myJobs = jobs.filter(j => j.providerId === user.id);
+    const allAvailableJobs = jobs.filter(j => j.status === 'open');
     const openJobs = myJobs.filter(j => j.status === 'open').length;
     const inProgressJobs = myJobs.filter(j => j.status === 'in-progress').length;
     const pendingApplications = applications.filter(a => a.status === 'pending' && myJobs.some(job => job.id === a.jobId)).length;
@@ -195,6 +196,32 @@ export default function Dashboard() {
               subtitle="To be paid"
               variant="accent"
             />
+          </div>
+
+          {/* All Available Jobs - What workers see */}
+          <div>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-semibold text-foreground">All Available Jobs</h2>
+              <Button variant="outline" asChild>
+                <Link to="/dashboard/jobs">Browse All Jobs</Link>
+              </Button>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {allAvailableJobs.length > 0 ? (
+                allAvailableJobs.slice(0, 6).map(job => (
+                  <JobCard 
+                    key={job.id} 
+                    job={job} 
+                    showApply={false}
+                    onView={handleViewJob}
+                  />
+                ))
+              ) : (
+                <div className="col-span-2 text-center py-12">
+                  <p className="text-muted-foreground">No available jobs at the moment.</p>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* My Jobs */}

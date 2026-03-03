@@ -4,15 +4,6 @@ import mongoose from 'mongoose';
  * Rating schema for MongoDB
  */
 const ratingSchema = new mongoose.Schema({
-  _id: {
-    type: String,
-    default: () => new mongoose.Types.ObjectId().toString()
-  },
-  id: {
-    type: String,
-    required: true,
-    unique: true
-  },
   jobId: {
     type: String,
     required: true
@@ -46,13 +37,12 @@ const Rating = mongoose.model('Rating', ratingSchema);
 export class RatingModel {
   /**
    * Create a new rating
-   * @param {{id: string, jobId: string, fromUserId: string, toUserId: string, rating: number, comment?: string}} rating
+   * @param {{jobId: string, fromUserId: string, toUserId: string, rating: number, comment?: string}} rating
    * @returns {Promise<import('../types/index.js').Rating>}
    */
   static async create(rating) {
     try {
       const newRating = new Rating({
-        id: rating.id,
         jobId: rating.jobId,
         fromUserId: rating.fromUserId,
         toUserId: rating.toUserId,
@@ -73,7 +63,7 @@ export class RatingModel {
    */
   static async getById(id) {
     try {
-      const rating = await Rating.findOne({ id });
+      const rating = await Rating.findOne({ _id: id });
       if (!rating) return null;
       return this.formatRating(rating);
     } catch (error) {
@@ -146,9 +136,25 @@ export class RatingModel {
    */
   static async delete(id) {
     try {
-      await Rating.deleteOne({ id });
+      await Rating.deleteOne({ _id: id });
     } catch (error) {
       throw error;
+    }
+  }
+
+  /**
+   * Check if a user has already rated another user for a specific job
+   * @param {string} jobId
+   * @param {string} fromUserId
+   * @param {string} toUserId
+   * @returns {Promise<boolean>}
+   */
+  static async hasRated(jobId, fromUserId, toUserId) {
+    try {
+      const count = await Rating.countDocuments({ jobId, fromUserId, toUserId });
+      return count > 0;
+    } catch (error) {
+      return false;
     }
   }
 
@@ -158,7 +164,7 @@ export class RatingModel {
    */
   static formatRating(data) {
     return {
-      id: data.id,
+      id: data._id.toString(),
       jobId: data.jobId,
       fromUserId: data.fromUserId,
       toUserId: data.toUserId,

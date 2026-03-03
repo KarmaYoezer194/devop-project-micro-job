@@ -11,14 +11,50 @@ interface JobCardProps {
   onView?: (jobId: string) => void;
   showApply?: boolean;
   showProvider?: boolean;
+  hasApplied?: boolean;
+  applicationStatus?: 'pending' | 'accepted' | 'rejected';
 }
 
-export function JobCard({ job, onApply, onView, showApply = true, showProvider = true }: JobCardProps) {
+export function JobCard({ job, onApply, onView, showApply = true, showProvider = true, hasApplied = false, applicationStatus }: JobCardProps) {
   const statusColors = {
     open: 'bg-success/10 text-success border-success/20',
     'in-progress': 'bg-accent/10 text-accent border-accent/20',
     completed: 'bg-secondary/10 text-secondary border-secondary/20',
     cancelled: 'bg-destructive/10 text-destructive border-destructive/20',
+  };
+
+  const getApplyButton = () => {
+    if (!showApply || job.status !== 'open' || !onApply) return null;
+    
+    if (hasApplied) {
+      const buttonConfig = {
+        pending: { text: 'Pending', variant: 'outline', className: 'flex-1 text-amber-600 border-amber-600', disabled: true },
+        accepted: { text: 'Accepted', variant: 'default', className: 'flex-1 bg-success text-white', disabled: true },
+        rejected: { text: 'Not Selected', variant: 'outline', className: 'flex-1 text-destructive border-destructive', disabled: true },
+      };
+      
+      const config = buttonConfig[applicationStatus || 'pending'];
+      
+      return (
+        <Button 
+          variant={config.variant as any}
+          className={config.className}
+          disabled={config.disabled}
+        >
+          {config.text}
+        </Button>
+      );
+    }
+    
+    return (
+      <Button 
+        variant="accent" 
+        className="flex-1"
+        onClick={() => onApply(job.id)}
+      >
+        Apply Now
+      </Button>
+    );
   };
 
   return (
@@ -81,18 +117,10 @@ export function JobCard({ job, onApply, onView, showApply = true, showProvider =
       )}
 
       <div className="flex items-center gap-3 pt-4 border-t border-border">
-        {showApply && job.status === 'open' && onApply && (
-          <Button 
-            variant="accent" 
-            className="flex-1"
-            onClick={() => onApply(job.id)}
-          >
-            Apply Now
-          </Button>
-        )}
+        {getApplyButton()}
         <Button 
           variant="outline" 
-          className={showApply && job.status === 'open' && onApply ? '' : 'flex-1'}
+          className={showApply && job.status === 'open' && onApply && !hasApplied ? '' : 'flex-1'}
           asChild
         >
           <Link to={`/dashboard/jobs/${job.id}`}>

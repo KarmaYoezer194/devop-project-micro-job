@@ -100,6 +100,40 @@ export class ApplicationModel {
   }
 
   /**
+   * Get applications by job ID with populated details
+   * @param {string} jobId
+   * @returns {Promise<import('../types/index.js').Application[]>}
+   */
+  static async getByJobIdWithDetails(jobId) {
+    try {
+      const apps = await Application.find({ jobId }).sort({ appliedAt: -1 });
+      // Return formatted applications with full details
+      return apps.map(app => this.formatApplicationWithDetails(app));
+    } catch (error) {
+      return [];
+    }
+  }
+
+  /**
+   * Format application data with populated details
+   * @private
+   */
+  static formatApplicationWithDetails(data) {
+    return {
+      id: data.id,
+      jobId: data.jobId,
+      jobTitle: data.jobTitle,
+      workerId: data.workerId,
+      workerName: data.workerName,
+      workerRating: data.workerRating,
+      status: data.status,
+      appliedAt: data.appliedAt,
+      message: data.message,
+      updatedAt: data.updatedAt
+    };
+  }
+
+  /**
    * Get applications by worker ID
    * @param {string} workerId
    * @returns {Promise<import('../types/index.js').Application[]>}
@@ -163,6 +197,21 @@ export class ApplicationModel {
       await Application.deleteOne({ id });
     } catch (error) {
       throw error;
+    }
+  }
+
+  /**
+   * Check if worker has already applied to a job
+   * @param {string} jobId
+   * @param {string} workerId
+   * @returns {Promise<boolean>}
+   */
+  static async hasApplied(jobId, workerId) {
+    try {
+      const count = await Application.countDocuments({ jobId, workerId });
+      return count > 0;
+    } catch (error) {
+      return false;
     }
   }
 
