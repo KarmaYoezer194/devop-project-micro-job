@@ -1,0 +1,207 @@
+/* SDG 1 - No Poverty Design System */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+
+@layer base {
+  :root {
+    /* Calm Blue Gradient - Inclusive Design Palette */
+    --background: 200 60% 98%;
+    --foreground: 220 26% 17%;
+
+    --card: 204 52% 95%;
+    --card-foreground: 220 26% 17%;
+
+    --popover: 204 52% 95%;
+    --popover-foreground: 220 26% 17%;
+
+    /* Sky Blue - Primary CTA */
+    --primary: 197 66% 69%;
+    --primary-foreground: 220 26% 17%;
+
+    /* Soft Ocean Blue - Secondary/Navigation */
+    --secondary: 201 56% 56%;
+    --secondary-foreground: 0 0% 100%;
+
+    /* Muted backgrounds */
+    --muted: 204 52% 95%;
+    --muted-foreground: 220 9% 46%;
+
+    /* Fresh Mint - Success/Impact */
+    --success: 180 60% 52%;
+    --success-foreground: 220 26% 17%;
+
+    /* Cool Cyan - Accent/Attention */
+    --accent: 198 79% 54%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 204 40% 88%;
+    --input: 204 40% 88%;
+    --ring: 201 56% 56%;
+
+    --radius: 0.75rem;
+
+    /* Custom shadows */
+    --shadow-soft: 0 4px 20px -4px hsl(201 56% 56% / 0.1);
+    --shadow-card: 0 8px 30px -8px hsl(201 56% 56% / 0.15);
+    --shadow-elevated: 0 20px 50px -12px hsl(201 56% 56% / 0.2);
+
+    /* Sidebar */
+    --sidebar-background: 204 52% 95%;
+    --sidebar-foreground: 220 26% 17%;
+    --sidebar-primary: 201 56% 56%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 197 66% 69%;
+    --sidebar-accent-foreground: 220 26% 17%;
+    --sidebar-border: 204 40% 88%;
+    --sidebar-ring: 201 56% 56%;
+  }
+
+  .dark {
+    --background: 210 30% 8%;
+    --foreground: 200 60% 98%;
+
+    --card: 210 25% 12%;
+    --card-foreground: 200 60% 98%;
+
+    --popover: 210 25% 12%;
+    --popover-foreground: 200 60% 98%;
+
+    --primary: 197 66% 60%;
+    --primary-foreground: 210 30% 8%;
+
+    --secondary: 201 56% 50%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 210 20% 18%;
+    --muted-foreground: 200 20% 60%;
+
+    --success: 180 60% 45%;
+    --success-foreground: 210 30% 8%;
+
+    --accent: 198 79% 48%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 210 20% 20%;
+    --input: 210 20% 20%;
+    --ring: 201 56% 50%;
+
+    --sidebar-background: 210 25% 10%;
+    --sidebar-foreground: 200 60% 95%;
+    --sidebar-primary: 201 56% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 197 66% 55%;
+    --sidebar-accent-foreground: 210 30% 8%;
+    --sidebar-border: 210 20% 18%;
+    --sidebar-ring: 201 56% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-semibold tracking-tight;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(201 56% 56%) 100%);
+  }
+
+  .gradient-secondary {
+    background: linear-gradient(135deg, hsl(var(--secondary)) 0%, hsl(210 60% 45%) 100%);
+  }
+
+  .gradient-success {
+    background: linear-gradient(135deg, hsl(var(--success)) 0%, hsl(180 60% 42%) 100%);
+  }
+
+  .gradient-accent {
+    background: linear-gradient(135deg, hsl(var(--accent)) 0%, hsl(198 79% 44%) 100%);
+  }
+
+  .gradient-hero {
+    background: linear-gradient(180deg, hsl(204 52% 95%) 0%, hsl(var(--background)) 100%);
+  }
+
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
+  }
+
+  /* Animations */
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes count-up {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  @keyframes pulse-soft {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+  }
+
+  .animate-fade-in {
+    animation: fade-in 0.5s ease-out forwards;
+  }
+
+  .animate-slide-up {
+    animation: slide-up 0.6s ease-out forwards;
+  }
+
+  .animate-count-up {
+    animation: count-up 0.8s ease-out forwards;
+  }
+
+  .animate-pulse-soft {
+    animation: pulse-soft 2s ease-in-out infinite;
+  }
+
+  .animation-delay-100 { animation-delay: 0.1s; }
+  .animation-delay-200 { animation-delay: 0.2s; }
+  .animation-delay-300 { animation-delay: 0.3s; }
+  .animation-delay-400 { animation-delay: 0.4s; }
+}
